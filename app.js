@@ -5,8 +5,32 @@ function toggle(open){
  menu.setAttribute('aria-expanded',open)
  menu.textContent=open?'×':'☰'
 }
-menu.onclick=()=>toggle(!$('#links').classList.contains('open'))
-document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)})
+
+const appToggle=$('.navapp'), subnav=$('#subnav')
+function expand(on){
+ if(!subnav)return
+ subnav.hidden=!on
+ appToggle.setAttribute('aria-expanded',String(on))
+}
+if(appToggle)appToggle.onclick=()=>expand(subnav.hidden)
+function outside(e){
+ if(!e.target.closest('.dropdown'))expand(false)
+ if(!e.target.closest('header'))toggle(false)
+}
+document.addEventListener('click',outside)
+document.addEventListener('focusin',outside)
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return
+ if(subnav&&!subnav.hidden){expand(false);appToggle.focus()}
+ else if(menu.getAttribute('aria-expanded')==='true'){toggle(false);menu.focus()}
+})
+$('#links').addEventListener('click',e=>{if(e.target.closest('a')){expand(false);toggle(false)}})
+menu.onclick=()=>{
+ const open=menu.getAttribute('aria-expanded')!=='true'
+ expand(false);toggle(open)
+ if(open)$('#links a').focus()
+}
+
 const examples=[
  {label:'Equipment',question:'Did the repair stop the vibration?',hint:'A technician can close a job before the pump runs again. Compare the work order with the follow-up checks.',rows:[
  ['Work order','Repair recorded','Closed','Open'],['Follow-up test','Vibration after repair','Within limits','Above limit'],['Field inspection','Independent observation','No vibration','Vibration persists']],
@@ -19,11 +43,14 @@ const examples=[
  if(test&&inspection)return ['Supported','The follow-up test and inspection both support the reported improvement after the repair.','Keep both findings with the work order.']
  return ['Conditional support','One check supports improvement. A second observation could show whether that result holds.','Add the other post-repair check.']
  }},
- {label:'Energy',question:'Did the building use 44 kWh in one hour?',hint:'Two displays can agree because they use the same meter. Try adding a reading from a separate meter.',rows:[
- ['Meter A','Original reading','44 kWh','61 kWh'],['Dashboard','Repeats Meter A'],['Reference reading','Same circuit and hour','44 kWh','61 kWh']],
+ {label:'Energy',question:'Did the building use 44 kWh in one hour?',hint:'Try a copy of Meter A. Then try a separate meter reading of 44 or 61 kWh.',rows:[
+ ['Meter A','Original reading','44 kWh','61 kWh'],['Dashboard + AI summary','Both repeat Meter A'],['Second reading','Same circuit and hour','44 kWh','61 kWh','Copy of A']],
  initial:[1,1,0],evaluate:([meter,show,ref])=>{
- let note=show&&meter?'The dashboard repeats Meter A. ':''
- if(meter===2||ref===2)return ['Contradicted',note+(meter&&ref&&meter!==ref?'The meters differ by 17 kWh. Neither reading alone resolves the discrepancy.':'A reading of 61 kWh conflicts with the reported 44 kWh.'),'Check meter calibration and confirm both reporting intervals.']
+ const copy=ref===3
+ if(copy)ref=0
+ let note=copy&&meter?'A copy adds no new measurement. ':show&&meter?'The dashboard and AI summary repeat Meter A. ':''
+ if(meter&&ref&&meter!==ref)return ['Conflicting readings','The two independent meters differ by 17 kWh. Copies of Meter A cannot break the tie.','Check time alignment and calibration before relying on either reading.']
+ if(meter===2||ref===2)return ['Contradicted',note+('A reading of 61 kWh conflicts with the reported 44 kWh.'),'Check meter calibration and confirm both reporting intervals.']
  if(meter&&ref)return ['Supported',note+'Two separate meters recorded 44 kWh for the same hour.','Keep both readings with the report.']
  return ['Insufficient evidence',note+(meter||ref?'Only one measurement supports the claim.':'No measurement is available.'),'Compare readings from two separate meters.']
  }},
@@ -60,8 +87,21 @@ if($('#demo')){
  $('#status').textContent=status.charAt(0).toUpperCase()+status.slice(1)
  $('#reason').textContent=reason.charAt(0).toUpperCase()+reason.slice(1)
  $('#next').textContent=next
+ const [m,c,r]=values
+ const count=Number(!!m)+Number(r===1||r===2)
+ const total=(m?(c?3:1):0)+(r===3?Number(!!m):Number(!!r))
+ const sourceLabel=r===3?(m?'Copy of A · '+e.rows[0][m+1]:'Copy unavailable without Meter A'):r?'Separate meter · same circuit and hour':'No second reading'
+ if(current===1)$('#records .evidence:last-child small').textContent=sourceLabel
+ const missing=e.rows.filter((row,i)=>!values[i]&&row[2]).map(row=>row[0].toLowerCase())
+ const origin=[
+ 'The work order records an action. A test and an inspection can separately assess performance.',
+ total+' available record'+(total===1?'':'s')+' · '+count+' independent measurement'+(count===1?'':'s')+(c&&m?' · Dashboard and AI summary share Meter A.':''),
+ 'A scan places a lot at the line. A weighing record links an addition to the batch.',
+ 'The pump log is upstream. The meter and field check describe the inlet.'
+ ][current]
+ $('#sources').textContent=origin+(current!==1&&missing.length?' Missing evidence — '+missing.join(', ')+'.':'')
  $('#proceed').href='pilot.html?type=direct&industry='+['equipment','energy','food','agriculture'][current]+'#inquire'
- $('#proceed').textContent='Request a similar assessment'
+ $('#proceed').textContent='Discuss this type of case'
  const mirrored=$('#mirror')
  if(mirrored)mirrored.textContent=values[1]&&values[0]?e.rows[0][values[0]+1]:'Unavailable'
  document.querySelectorAll('.choices button').forEach(b=>b.setAttribute('aria-pressed',values[b.dataset.row]===Number(b.dataset.value)))
@@ -81,7 +121,7 @@ if($('#demo')){
  ][i]
  $('#hint').textContent=e.hint
  $('#records').innerHTML=e.rows.map(([label,detail,a,b],row)=>{
- const opts=a?['Missing',a,b]:['Hidden','Shown']
+ const opts=current===1&&row===2?['Missing','Meter B · 44 kWh','Meter B · 61 kWh','Copy of A']:a?['Missing',a,b]:['Hidden','Shown']
  return '<div class="evidence"><div><strong>'+label+'</strong><small>'+detail+'</small></div>'+(a?'':'<b id="mirror"></b>')+'<div class="choices" role="group" aria-label="'+label+'">'+opts.map((o,j)=>'<button data-row="'+row+'" data-value="'+j+'">'+o+'</button>').join('')+'</div></div>'
  }).join('')
  render()
@@ -93,26 +133,58 @@ if($('#demo')){
  const index=Number(b.dataset.case)
  select(index)
  const dest=new URL(location.href);dest.searchParams.set('industry',industry[index]);dest.hash='demo'
- history.replaceState(null,'',dest)
+ if(location.protocol!=='file:')history.replaceState(null,'',dest)
  })
  const start=industry.indexOf(new URLSearchParams(location.search).get('industry'))
- select(start<0?2:start)
+ select(start<0?1:start)
 }
 if($('#contact')){
- const form=$('#contact'),fields=form.elements
- const type=new URLSearchParams(location.search).get('type'); if(['quality','embedded','direct','workflow'].includes(type))fields.kind.value=type
- const ex=examples[['equipment','energy','food','agriculture'].indexOf(new URLSearchParams(location.search).get('industry'))]
- if(ex)fields.question.placeholder='For example, '+ex.question.charAt(0).toLowerCase()+ex.question.slice(1)
- form.oninput=()=>{$('#send').hidden=true;$('#draft').textContent=''}
- form.onsubmit=e=>{
- e.preventDefault()
- const kind=fields.kind.selectedOptions[0].textContent
- const body='Hello InvisiGlobe,\n\nI’m interested in '+({direct:'a verification assessment',quality:'the three-week quality investigation pilot',workflow:'a workflow pilot',embedded:'a technical feasibility review',other:'discussing verification with your team'})[fields.kind.value]+'.\n\n'+(ex&&fields.kind.value==='direct'?ex.label+' review — ':'')+fields.question.value.trim()+'\n\n'+fields.person.value.trim()+'\n'+fields.org.value.trim()
- $('#draft').textContent=body;$('#send').hidden=false
- $('#compose').href='mailto:contact@invisilead.ca?subject='+encodeURIComponent('InvisiGlobe | '+kind)+'&body='+encodeURIComponent(body)
- $('#copy').textContent='Copy message'
- $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(body);$('#copy').textContent='Copied'}catch{window.getSelection().selectAllChildren($('#draft'));$('#copy').textContent='Text selected — copy manually'}}
- $('#send').scrollIntoView({block:'nearest'})
+ const f=$('#contact'), fields=f.elements, q=new URLSearchParams(location.search)
+ const mode=q.get('type')
+ if(['quality','workflow','embedded','direct'].includes(mode))fields.kind.value=mode
+ const sample=examples[['equipment','energy','food','agriculture'].indexOf(q.get('industry'))]
+ function promptForCase(){
+ fields.question.placeholder=sample&&fields.kind.value==='direct'?sample.question:({
+  direct:'Which event are you trying to confirm? What evidence do you have?',
+  workflow:'Which decision does your team review repeatedly?',
+  quality:'What kind of investigation would you like to revisit?',
+  embedded:'Which alert, recommendation or status should your product check?',
+  other:'What decision are you facing? Which records could help?'
+ })[fields.kind.value]
+ }
+ promptForCase()
+ const draft=$('#draft'), msg=$('#feedback')
+ const reset=()=>{msg.textContent='';draft.hidden=true;draft.textContent='';promptForCase()}
+ f.oninput=reset
+ fields.kind.onchange=reset
+ function message(){
+ for(const c of [fields.question,fields.person]){
+  c.setCustomValidity(c.value.trim()?'':'Please enter a value.')
+  c.oninput=()=>c.setCustomValidity('')
+ }
+ if(!f.reportValidity())return
+ const service=fields.kind.selectedOptions[0].textContent
+ const body=['Hello InvisiGlobe,',service,fields.question.value.trim(),[fields.person.value.trim(),fields.org.value.trim()].filter(Boolean).join('\n')].join('\n\n')
+ return {body,subject:'InvisiGlobe | '+service}
+ }
+ f.onsubmit=e=>{
+  e.preventDefault()
+  const m=message()
+  if(!m)return
+  msg.textContent='Send the draft in your email app. If it didn’t open, copy the message and email contact@invisilead.ca.'
+  window.location.href='mailto:contact@invisilead.ca?subject='+encodeURIComponent(m.subject)+'&body='+encodeURIComponent(m.body)
+ }
+ $('#copy').onclick=async()=>{
+  const m=message()
+  if(!m)return
+  try{
+   await navigator.clipboard.writeText(m.body)
+   msg.textContent='Copied. Paste into an email to contact@invisilead.ca and send it there.'
+  }catch{
+   draft.textContent=m.body;draft.hidden=false;draft.focus()
+   window.getSelection().selectAllChildren(draft)
+   msg.textContent='Copy the selected message and send it to contact@invisilead.ca.'
+  }
  }
 }
 const track=$('.track')
