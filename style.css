@@ -260,3 +260,15 @@ summary{cursor:pointer}
 .lead{padding:42px 0 148px}.lead h1{font-size:10vw}.lead .kicker,.lead .aside{max-width:100%}.lead .kicker{font-size:.72rem;letter-spacing:.065em}.lead .aside{font-size:1rem}.lead .actions{flex-wrap:wrap}
 .timeline,.sectorlinks{grid-template-columns:1fr;margin-top:24px}.timeline{row-gap:20px}.timeline>div{padding-top:15px}.sectorlinks>a{padding:12px 0}.signals>div{font-size:.94rem}.purpose .actions{align-items:start}
 }
+
+.fieldmore{margin-top:22px;padding:15px 0;border-block:1px solid var(--line)}
+.fieldmore summary{cursor:pointer;color:var(--t);font-weight:750}
+.fieldmore dt{font-weight:750;color:var(--p);margin-top:15px}
+.fieldmore dd{margin:2px 0 0}
+.fieldmore dl{margin-bottom:0}
+.demo .between{align-items:center}
+.demo .tabs{display:flex;flex-wrap:wrap}
+#invisicell li{margin-bottom:10px}
+#invisicell ul{padding-left:20px}
+.contact a.inline{overflow-wrap:anywhere}
+@media(max-width:740px){.demo .tabs{display:flex;justify-content:flex-start;width:100%}.demo .tabs button{flex:1 0 auto;padding:8px 12px}.demo .between{align-items:flex-start}.fieldmore{font-size:1rem}}

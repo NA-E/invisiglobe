@@ -76,6 +76,20 @@ const examples=[
  return ['One field check supports delivery','One source shows water reached the inlet. The pump log alone cannot confirm delivery.','Compare the meter with an observation at the inlet.']
  }
  return ['Delivery unconfirmed',pump===1?'The pump ran. Neither record from the field is available to confirm water arrived.':pump===2?'The pump was stopped. Without field records, we cannot rule out another water source.':'There are no records for this irrigation window.','Add the field meter reading or an observation from the inlet.']
+ }},
+ {label:'Climate',question:'Did the repair reduce methane emissions?',hint:'A downwind monitor shows a lower reading after a repair. Add local wind data and a separate leak test to see what each can establish.',rows:[
+ ['Monitor','After the repair','Lower reading','Higher reading'],['Local weather','Wind relative to the monitor','Comparable wind','Wind shifted'],['Independent leak test','Same source, comparable load','Leak rate fell','No reduction']],
+ initial:[1,0,0],evaluate:([air,wind,test])=>{
+ const context=!air?'The monitor reading is missing. ':!wind?'Wind data are missing, so the readings may not be comparable. ':wind===2?'A wind shift can change what reaches the monitor. ':'Wind conditions were similar. '
+ if(test===2)return [air===1&&wind===1?'Conflicting evidence':'Reduction not supported',context+'The separate test found no reduction at the repaired source.','Check the measurement times and inspect the repair before reporting a reduction.']
+ if(test===1){
+ if(air===2&&wind===1)return ['Conflicting evidence',context+'The leak rate fell at the source, but the monitor reading rose.','Check for another source and compare both measurement windows.']
+ return ['Source reduction supported',context+'The independent test found a lower leak rate at the repaired source. This does not establish a site-wide reduction.','Document the test conditions and confirm the improvement persists.']
+ }
+ if(!air)return ['Insufficient evidence',context+'Weather alone cannot establish whether the repair worked.','Retrieve a comparable measurement at the source.']
+ if(!wind)return ['Outcome unconfirmed','A '+(air===1?'lower':'higher')+' reading at one monitor does not establish a change at the source.','Add wind observations for both periods, then check the leak at the source.']
+ if(wind===2)return ['Wind complicates the comparison',context+'The reading alone cannot isolate the effect of the repair.','Add an independent leak test at the repaired source.']
+ return [air===1?'Reduction plausible':'Reduction in doubt',context+'The monitor reading '+(air===1?'fell':'rose')+', but other sources or conditions may have contributed.','Add a separate test of the leak rate before attributing the change to the repair.']
  }}
 ]
 if($('#demo')){
@@ -97,10 +111,11 @@ if($('#demo')){
  'The work order records an action. A test and an inspection can separately assess performance.',
  total+' available record'+(total===1?'':'s')+' · '+count+' independent measurement'+(count===1?'':'s')+(c&&m?' · Dashboard and AI summary share Meter A.':''),
  'A scan places a lot at the line. A weighing record links an addition to the batch.',
- 'The pump log is upstream. The meter and field check describe the inlet.'
+ 'The pump log is upstream. The meter and field check describe the inlet.',
+ 'Weather adds context. A separate leak test checks the source itself.'
  ][current]
  $('#sources').textContent=origin+(current!==1&&missing.length?' Missing evidence — '+missing.join(', ')+'.':'')
- $('#proceed').href='pilot.html?type=direct&industry='+['equipment','energy','food','agriculture'][current]+'#inquire'
+ $('#proceed').href='pilot.html?type=direct&industry='+['equipment','energy','food','agriculture','climate'][current]+'#inquire'
  $('#proceed').textContent='Discuss this type of case'
  const mirrored=$('#mirror')
  if(mirrored)mirrored.textContent=values[1]&&values[0]?e.rows[0][values[0]+1]:'Unavailable'
@@ -117,7 +132,8 @@ if($('#demo')){
  'Closing a work order records an action. A test under comparable operating conditions tells you whether the repair changed performance.',
  'A dashboard can reproduce a meter reading exactly, even when the meter is wrong. Only a separate measurement can corroborate that reading here.',
  'A line scan records where a lot was present. A weighing record links it to a specific batch. That distinction matters when QA decides which other lots to trace.',
- 'The pump log describes the supply end of the system. A field observation checks the delivery end. Even if both agree, they cannot establish coverage across the whole field.'
+ 'The pump log describes the supply end of the system. A field observation checks the delivery end. Even if both agree, they cannot establish coverage across the whole field.',
+ 'A monitor measures concentration at one location. The leak test measures the release at its source. Mixing these up can lead to an unsupported emissions report.'
  ][i]
  $('#hint').textContent=e.hint
  $('#records').innerHTML=e.rows.map(([label,detail,a,b],row)=>{
@@ -128,7 +144,7 @@ if($('#demo')){
  }
  $('#records').onclick=e=>{const button=e.target.closest('button');if(!button)return;values[button.dataset.row]=Number(button.dataset.value);render()}
  $('#reset').onclick=()=>select(current)
- const industry=['equipment','energy','food','agriculture']
+ const industry=['equipment','energy','food','agriculture','climate']
  tabs.forEach(b=>b.onclick=()=>{
  const index=Number(b.dataset.case)
  select(index)
@@ -136,13 +152,13 @@ if($('#demo')){
  if(location.protocol!=='file:')history.replaceState(null,'',dest)
  })
  const start=industry.indexOf(new URLSearchParams(location.search).get('industry'))
- select(start<0?1:start)
+ select(start<0?4:start)
 }
 if($('#contact')){
  const f=$('#contact'), fields=f.elements, q=new URLSearchParams(location.search)
  const mode=q.get('type')
  if(['quality','workflow','embedded','direct'].includes(mode))fields.kind.value=mode
- const sample=examples[['equipment','energy','food','agriculture'].indexOf(q.get('industry'))]
+ const sample=examples[['equipment','energy','food','agriculture','climate'].indexOf(q.get('industry'))]
  function promptForCase(){
  fields.question.placeholder=sample&&fields.kind.value==='direct'?sample.question:({
   direct:'Which event are you trying to confirm? What evidence do you have?',
