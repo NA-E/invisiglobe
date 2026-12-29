@@ -227,3 +227,36 @@ summary{cursor:pointer}
  .pair i,.legend span:before{print-color-adjust:exact}
  .skip,#pause,.ribbon{display:none}
 }
+/* Real-world systems */
+.lead .kicker{font-size:clamp(.74rem,.92vw,.94rem);max-width:55vw;letter-spacing:.075em;text-wrap:balance}
+.lead .aside{max-width:min(44vw,530px);margin-top:14px;font-size:1.02rem}
+.lead h1{font-size:clamp(45px,5.32vw,86px)}
+.lead{padding:clamp(62px,6vw,106px) 0}
+.duo h2,.autonomy h2,#services h2{text-wrap:balance}
+.duo h2+p,.autonomy h2+p,.purpose h2+p{margin-top:22px}
+.questions,.fieldcase,.origins{border-top:1px solid var(--line)}
+.signals{margin:0}
+.signals>div{display:grid;grid-template-columns:44% 1fr;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.signals>div:first-child{padding-top:0}
+.signals dt{color:var(--p);font-weight:740}
+.signals dd{margin:0}
+.finding{margin-top:26px;padding-left:20px;border-left:3px solid var(--b)}
+.finding h3{font-size:1.3rem;letter-spacing:-.02em;line-height:1.35}
+.finding p{font-size:1rem;margin-top:8px}
+.timeline,.sectorlinks{display:grid;grid-template-columns:repeat(3,1fr);column-gap:4%;margin-top:38px}
+.timeline>div{border-top:2px solid var(--a);padding-top:22px}
+.timeline>div:nth-child(2){border-color:var(--p)}
+.timeline>div:last-child{border-color:var(--b)}
+.timeline h3{font-size:1.42rem;margin-bottom:8px}
+.autonomy p{max-width:75ch}
+.sectorlinks>a{border-bottom:1px solid var(--line);padding:17px 0;display:flex;justify-content:space-between;gap:8px;font-weight:720;color:var(--p);align-items:center}
+.sectorlinks>a:after{content:'→';color:var(--t);font-size:1.2em}
+.sectorlinks>a:hover{color:var(--t)}
+.purpose .actions{margin-top:28px;flex-wrap:wrap}
+.purpose .actions .link{margin:0}
+@media(min-width:921px) and (max-width:1110px){header .wrap,header nav{gap:15px}header .logo{width:160px}header .btn{padding:11px 15px}}
+@media(max-width:1080px){.sectorlinks{grid-template-columns:1fr 1fr}.lead .kicker{max-width:52vw}.lead h1{font-size:5.6vw}}
+@media(max-width:740px){
+.lead{padding:42px 0 148px}.lead h1{font-size:10vw}.lead .kicker,.lead .aside{max-width:100%}.lead .kicker{font-size:.72rem;letter-spacing:.065em}.lead .aside{font-size:1rem}.lead .actions{flex-wrap:wrap}
+.timeline,.sectorlinks{grid-template-columns:1fr;margin-top:24px}.timeline{row-gap:20px}.timeline>div{padding-top:15px}.sectorlinks>a{padding:12px 0}.signals>div{font-size:.94rem}.purpose .actions{align-items:start}
+}
